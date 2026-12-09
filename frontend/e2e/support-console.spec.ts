@@ -22,6 +22,10 @@ test.describe('Support Console', () => {
       }
     });
 
+    await test.step('support manager sees the Export CSV control', async () => {
+      await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
+    });
+
     await test.step('filter tickets by each status', async () => {
       const total = await page.getByTestId('ticket-row').count();
       let filteredTotal = 0;
@@ -104,6 +108,7 @@ test.describe('Support Console', () => {
       await expect(page.getByRole('link', { name: subject, exact: true })).toHaveCount(0);
     }
     await expect(page.getByRole('link', { name: /E2E printer offline/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /export/i })).toHaveCount(0);
   });
 
   test('invalid credentials show an error', async ({ page }) => {
