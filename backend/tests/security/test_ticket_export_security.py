@@ -328,7 +328,7 @@ def test_empty_export_contains_only_header(
 
 
 def test_export_excludes_restricted_fields(
-    client: TestClient, db: Session, seeded_app, org_a_manager: dict[str, str]  # type: ignore[no-untyped-def]
+    client: TestClient, db: Session, seeded_app: object, org_a_manager: dict[str, str]
 ) -> None:
     response = client.get(EXPORT_PATH, headers=org_a_manager)
     assert response.status_code == 200
@@ -391,7 +391,7 @@ def test_export_excludes_injected_sensitive_values(
 @pytest.mark.parametrize(
     "subject",
     [
-        "=HYPERLINK(\"http://evil.example\",\"click\")",
+        '=HYPERLINK("http://evil.example","click")',
         "+1+1",
         "-2+3",
         "@SUM(A1:A2)",
