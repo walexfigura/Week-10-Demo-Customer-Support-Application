@@ -8,6 +8,14 @@ export const managerUser: CurrentUser = {
   organization: { id: 1, name: 'Alder Labs' },
 };
 
+export const agentUser: CurrentUser = {
+  id: 2,
+  display_name: 'Alex Rivera',
+  email: 'alex.agent@alder.example',
+  role: 'support_agent',
+  organization: { id: 1, name: 'Alder Labs' },
+};
+
 export const agentSummary: UserSummary = {
   id: 2,
   display_name: 'Alex Rivera',

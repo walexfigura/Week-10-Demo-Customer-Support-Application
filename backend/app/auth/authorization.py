@@ -17,6 +17,7 @@ class Permission(StrEnum):
     VIEW_NOTES = "notes:view"
     CREATE_NOTES = "notes:create"
     VIEW_ORGANIZATION_USERS = "organization_users:view"
+    EXPORT_TICKETS = "tickets:export"
 
 
 _STANDARD_SUPPORT_PERMISSIONS = frozenset(
@@ -30,9 +31,10 @@ _STANDARD_SUPPORT_PERMISSIONS = frozenset(
     }
 )
 
-# Support managers and support agents currently share the same ticket permissions.
+# Support managers and support agents share the standard ticket permissions.
+# Only support managers may export the organization's tickets as CSV.
 ROLE_PERMISSIONS: dict[UserRole, frozenset[Permission]] = {
-    UserRole.SUPPORT_MANAGER: _STANDARD_SUPPORT_PERMISSIONS,
+    UserRole.SUPPORT_MANAGER: _STANDARD_SUPPORT_PERMISSIONS | {Permission.EXPORT_TICKETS},
     UserRole.SUPPORT_AGENT: _STANDARD_SUPPORT_PERMISSIONS,
 }
 
