@@ -23,9 +23,23 @@ mapped to permissions in `backend/app/auth/authorization.py`:
 | View internal notes (`notes:view`) | ✓ | ✓ |
 | Create internal notes (`notes:create`) | ✓ | ✓ |
 | View organization users (`organization_users:view`) | ✓ | ✓ |
+| Export tickets as CSV (`tickets:export`) | ✓ | — |
 
-The two roles currently have the same permissions; the distinction exists so
-role-specific capabilities can be added later.
+The two roles share all standard ticket permissions. Exporting tickets is
+manager-only: support agents (and any unknown role) get `403 Forbidden` from
+`GET /api/tickets/export`.
+
+## Ticket export
+
+- Only support managers can export, and only their own organization's tickets.
+  The organization comes from the signed-in user, never from the request.
+- The optional `status` filter works the same way as on the ticket list. Without
+  it, every ticket in the organization is exported.
+- Columns: `id`, `subject`, `status`, `created_at` (ISO 8601 UTC), in ticket list
+  order. Descriptions, customer details, assignees, internal notes and any
+  user or session data are never exported.
+- Cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return are
+  prefixed with `'` so spreadsheets do not run them as formulas.
 
 ## Tickets
 

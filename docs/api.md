@@ -84,6 +84,45 @@ Returns the organization's tickets, newest `created_at` first:
 ]
 ```
 
+### `GET /api/tickets/export`
+
+Support managers only (`tickets:export`). Downloads the current user's
+organization's tickets as CSV. The organization always comes from the session
+user; any other query parameters are ignored.
+
+Query parameters:
+
+| Name | Values | Notes |
+| ---- | ------ | ----- |
+| `status` | `open`, `pending`, `resolved` | Optional. Omit for all statuses. Any other value → 422 |
+
+Response `200`:
+
+```
+Content-Type: text/csv; charset=utf-8
+Content-Disposition: attachment; filename="tickets-<open|pending|resolved|all>-<YYYYMMDD>.csv"
+Cache-Control: no-store
+```
+
+The body is UTF-8 (no BOM) with CRLF line endings and standard CSV quoting. It has
+one header row followed by one row per ticket, in the same order as
+`GET /api/tickets` (newest `created_at` first, then highest `id`):
+
+```
+id,subject,status,created_at
+12,Data retention policy question,open,2026-10-01T09:00:00Z
+```
+
+- `status` is the stored value; `created_at` matches the JSON API format (ISO 8601 UTC, `Z` suffix).
+- Only these four columns are exported. Descriptions, customer details,
+  assignees and internal notes are never included.
+- Cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return get a
+  leading `'` so spreadsheet applications do not run them as formulas.
+- If no tickets match, the body contains only the header row.
+
+Errors: `401` for a missing, invalid or expired token; `403` (JSON, no CSV) for
+users without `tickets:export`, such as support agents; `422` for an invalid `status`.
+
 ### `POST /api/tickets`
 
 ```json
