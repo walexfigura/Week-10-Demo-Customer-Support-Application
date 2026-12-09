@@ -58,16 +58,36 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, query, signal } = options;
+export interface BlobResponse {
+  blob: Blob;
+  filename: string | null;
+}
+
+export type BlobRequestOptions = Omit<RequestOptions, 'body' | 'method'> & { accept?: string };
+
+function buildUrl(path: string, query: RequestOptions['query']): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== '') params.set(key, value);
   }
   const queryString = params.toString();
-  const url = `${API_BASE_URL}${path}${queryString ? `?${queryString}` : ''}`;
+  return `${API_BASE_URL}${path}${queryString ? `?${queryString}` : ''}`;
+}
 
-  const headers: Record<string, string> = { Accept: 'application/json' };
+interface SendOptions extends RequestOptions {
+  accept: string;
+}
+
+/**
+ * Shared request pipeline: builds the URL, sends the bearer token as a header (never in the URL),
+ * maps network failures to ApiError(0) and non-OK responses to ApiError, including 401 handling.
+ * Returns the successful Response for the caller to read.
+ */
+async function sendRequest(path: string, options: SendOptions): Promise<Response> {
+  const { method = 'GET', body, query, signal, accept } = options;
+  const url = buildUrl(path, query);
+
+  const headers: Record<string, string> = { Accept: accept };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const token = sessionToken.get();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -85,10 +105,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw new ApiError(0, 'Unable to reach the server. Check your connection and try again.');
   }
 
-  if (response.status === 204) return undefined as T;
-
-  const responseBody: unknown = await response.json().catch(() => null);
   if (!response.ok) {
+    const responseBody: unknown = await response.json().catch(() => null);
     const error = parseErrorBody(response.status, responseBody);
     if (response.status === 401 && token) {
       sessionToken.clear();
@@ -96,5 +114,37 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
     throw error;
   }
+  return response;
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await sendRequest(path, { ...options, accept: 'application/json' });
+  if (response.status === 204) return undefined as T;
+  const responseBody: unknown = await response.json().catch(() => null);
   return responseBody as T;
+}
+
+/** Extracts the filename from a Content-Disposition header, or null when absent. */
+export function parseContentDispositionFilename(header: string | null): string | null {
+  if (!header) return null;
+  const extended = /filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/.exec(header);
+  if (extended?.[1]) {
+    try {
+      return decodeURIComponent(extended[1].trim());
+    } catch {
+      // fall through to the plain filename parameter
+    }
+  }
+  const quoted = /filename\s*=\s*"((?:[^"\\]|\\.)*)"/i.exec(header);
+  if (quoted?.[1]) return quoted[1].replace(/\\(.)/g, '$1');
+  const plain = /filename\s*=\s*([^;\s]+)/i.exec(header);
+  if (plain?.[1]) return plain[1];
+  return null;
+}
+
+export async function apiRequestBlob(path: string, options: BlobRequestOptions = {}): Promise<BlobResponse> {
+  const { accept = '*/*', query, signal } = options;
+  const response = await sendRequest(path, { method: 'GET', query, signal, accept });
+  const blob = await response.blob();
+  return { blob, filename: parseContentDispositionFilename(response.headers.get('Content-Disposition')) };
 }
