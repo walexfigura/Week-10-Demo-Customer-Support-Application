@@ -69,7 +69,9 @@ describe('apiRequestBlob / ticketsApi.exportCsv', () => {
     expect(headerValue(init, 'Accept')).toBe('text/csv');
     expect(init?.method ?? 'GET').toBe('GET');
 
-    expect(result.blob).toBeInstanceOf(Blob);
+    // Duck-typed: Node's fetch Blob and jsdom's global Blob are different realms.
+    expect(typeof result.blob.text).toBe('function');
+    expect(result.blob.type).toBe('text/csv;charset=utf-8');
     expect(await result.blob.text()).toBe(CSV_BODY);
     expect(result.filename).toBe('tickets-open-20261209.csv');
   });
