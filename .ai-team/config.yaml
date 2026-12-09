@@ -270,7 +270,7 @@ limits:
   max_total_cost_usd: 40.0
   max_agent_invocations: 60
 github:
-  publish_pull_requests: false
+  publish_pull_requests: true
   remote: origin
   draft: true
   labels: []
