@@ -1,0 +1,13 @@
+title: Fix incorrect ticket filtering behavior
+description: >
+  Support staff report that the status filter on the ticket dashboard shows the
+  wrong tickets. Selecting a status does not reliably limit the list to tickets
+  with that status. Investigate, reproduce, and fix the ticket filtering
+  behavior, and protect against the problem returning.
+acceptance_criteria:
+  - Filtering by Open returns only Open tickets.
+  - Filtering by Pending returns only Pending tickets.
+  - Filtering by Resolved returns only Resolved tickets.
+  - Omitting the status filter returns all tickets belonging to the user's organization.
+  - Organization-level authorization remains enforced; users never see another organization's tickets.
+  - Existing frontend API contracts remain compatible.

@@ -1,0 +1,12 @@
+diff --git a/backend/app/services/ticket_service.py b/backend/app/services/ticket_service.py
+--- a/backend/app/services/ticket_service.py
++++ b/backend/app/services/ticket_service.py
+@@ -28,7 +28,7 @@
+     """
+     statement = select(Ticket).where(Ticket.organization_id == organization_id)
+     if status is not None:
+-        statement = statement.where(Ticket.status == status)
++        statement = statement.where(Ticket.status != status)
+     statement = statement.order_by(Ticket.created_at.desc(), Ticket.id.desc())
+     return list(db.scalars(statement).unique())
+ 

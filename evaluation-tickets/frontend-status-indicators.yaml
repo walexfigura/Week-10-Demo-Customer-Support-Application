@@ -1,0 +1,14 @@
+title: Introduce visual ticket status indicators
+description: >
+  Support staff currently see ticket statuses as plain text, which makes it slow
+  to scan the ticket dashboard and to recognize a ticket's state on its details
+  page. Introduce clear visual status indicators for Open, Pending, and Resolved
+  tickets so that status is recognizable at a glance throughout the application.
+  This is a frontend-only change.
+acceptance_criteria:
+  - Open, Pending, and Resolved tickets each display a visual status indicator.
+  - Each status uses a visually distinct treatment that is accessible, including to users who cannot distinguish colors, and the status text remains available to assistive technologies.
+  - The same indicators are applied consistently on the ticket dashboard and on the ticket details page.
+  - Existing ticket status filtering continues to work as before.
+  - Existing frontend components are reused where appropriate.
+  - Backend APIs are not changed.

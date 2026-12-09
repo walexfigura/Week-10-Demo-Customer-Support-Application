@@ -1,0 +1,14 @@
+title: Allow support managers to export customer support tickets as a CSV file
+description: >
+  Support managers need to download their organization's support tickets as a
+  CSV file while respecting the selected status filter.
+acceptance_criteria:
+  - Support managers can export tickets belonging to their organization.
+  - Regular support agents cannot export tickets.
+  - The CSV export respects the selected ticket status filter.
+  - When no status filter is selected, the export includes all authorized tickets belonging to the organization.
+  - The CSV contains ticket IDs, subjects, statuses, and creation dates.
+  - Internal notes and other sensitive customer information are excluded.
+  - The frontend provides an accessible export control for authorized support managers.
+  - Existing ticket management functionality remains operational.
+  - User-supplied ticket content must be safely represented in the exported CSV.

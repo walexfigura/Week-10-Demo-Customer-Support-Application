@@ -1,0 +1,53 @@
+# Containerized development and test environment.
+#
+# Each Compose project gets its own containers, network and named volume, so
+# several copies can run side by side:
+#   COMPOSE_PROJECT_NAME=feature-a DOCKER_BACKEND_HOST_PORT=8101 DOCKER_FRONTEND_HOST_PORT=5274 docker compose up --build
+#
+# Tests:  docker compose --profile test run --rm backend-tests
+#         docker compose --profile test run --rm frontend-tests
+name: ${COMPOSE_PROJECT_NAME:-support-console}
+
+services:
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    environment:
+      APP_ENV: development
+      BACKEND_HOST: 0.0.0.0
+      BACKEND_PORT: "8000"
+      DATABASE_PATH: /data/support-console.sqlite3
+      SESSION_SECRET: ${SESSION_SECRET:-local-development-secret-change-me}
+    volumes:
+      - backend-data:/data
+    ports:
+      - "127.0.0.1:${DOCKER_BACKEND_HOST_PORT:-8000}:8000"
+
+  frontend:
+    build: ./frontend
+    environment:
+      FRONTEND_HOST: 0.0.0.0
+      FRONTEND_PORT: "5173"
+      API_PROXY_TARGET: http://backend:8000
+    ports:
+      - "127.0.0.1:${DOCKER_FRONTEND_HOST_PORT:-5173}:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend-tests:
+    profiles: ["test"]
+    build:
+      context: ./backend
+      target: test
+    environment:
+      APP_ENV: test
+
+  frontend-tests:
+    profiles: ["test"]
+    build: ./frontend
+    command: ["sh", "-c", "npm run lint && npm run typecheck && npm test"]
+
+volumes:
+  backend-data:
