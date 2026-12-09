@@ -1,4 +1,4 @@
-import { apiRequest } from './client';
+import { apiRequest, apiRequestBlob } from './client';
 import type {
   InternalNote,
   TicketDetail,
@@ -20,6 +20,7 @@ export const ticketsApi = {
     apiRequest<InternalNote[]>(`/tickets/${ticketId}/notes`, { signal }),
   addNote: (ticketId: number, content: string) =>
     apiRequest<InternalNote>(`/tickets/${ticketId}/notes`, { method: 'POST', body: { content } }),
+  exportCsv: (status?: TicketStatus) => apiRequestBlob('/tickets/export', { query: { status }, accept: 'text/csv' }),
 };
 
 export const usersApi = {
