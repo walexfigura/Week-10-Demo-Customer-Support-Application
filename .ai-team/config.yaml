@@ -1,0 +1,276 @@
+# ai-team configuration – enforced by the application. See docs/configuration.md.
+version: 1
+repository:
+  default_branch: main
+agents:
+  provider: claude
+  max_concurrent_agents: 3
+  role_models: {}
+  max_turns_per_invocation: 60
+  max_budget_usd_per_invocation: 3.0
+  invocation_timeout_seconds: 1800
+  max_attempts_per_assignment: 2
+  passthrough_env: []
+  isolated_home: true
+execution:
+  approval_mode: interactive
+  isolation: docker
+  isolated_environment_required: true
+  docker:
+    image: ai-team-sandbox:latest
+    network: none
+    setup_network: bridge
+    memory: 4g
+    cpus: '2'
+    pids_limit: 1024
+    read_only_root: true
+    tmpfs_size: 1g
+  setup_commands:
+  - cd backend && python -m venv .venv && .venv/bin/python -m pip install -q -r requirements-dev.txt
+  - cd frontend && npm ci
+  env: {}
+  services: []
+  application_ports: []
+  command_timeout_seconds: 900
+  agent_commands_enabled: true
+  allow_agent_commands_on_host: false
+scopes:
+  frontend:
+  - frontend/src/**
+  - frontend/e2e/**
+  - frontend/*.config.ts
+  - frontend/package.json
+  - frontend/index.html
+  backend:
+  - backend/app/**
+  - backend/tests/**
+  - backend/pyproject.toml
+  - backend/requirements*.txt
+  shared:
+  - docs/**
+  - scripts/**
+  - Makefile
+  - docker-compose.yml
+  - .env.example
+  - README.md
+permissions:
+  production_access: false
+  automatic_merge: false
+  automatic_deploy: false
+  new_dependencies: approval_required
+  database_changes: approval_required
+  dependency_manifests:
+  - '**/package.json'
+  - '**/package-lock.json'
+  - '**/pnpm-lock.yaml'
+  - '**/yarn.lock'
+  - '**/pyproject.toml'
+  - '**/requirements*.txt'
+  - '**/poetry.lock'
+  - '**/uv.lock'
+  - '**/go.mod'
+  - '**/go.sum'
+  - '**/Cargo.toml'
+  - '**/Cargo.lock'
+  - '**/Gemfile'
+  - '**/Gemfile.lock'
+  - '**/pom.xml'
+  - '**/build.gradle*'
+  migration_paths:
+  - '**/migrations/**'
+  - '**/migrate/**'
+  - '**/*.sql'
+  - '**/schema.prisma'
+  protected_paths:
+  - .env
+  - .env.*
+  - '**/.env'
+  - '**/.env.*'
+tests:
+  qa_test_paths:
+  - backend/tests/qa
+  - frontend/src/qa
+  security_test_paths:
+  - backend/tests/security/
+  test_config_paths:
+  - '**/.coveragerc'
+  - '**/.mocharc*'
+  - '**/conftest.py'
+  - '**/jest.config.*'
+  - '**/jest.setup.*'
+  - '**/karma.conf.*'
+  - '**/noxfile.py'
+  - '**/phpunit.xml*'
+  - '**/playwright.config.*'
+  - '**/pytest.ini'
+  - '**/setup.cfg'
+  - '**/setupTests.*'
+  - '**/tox.ini'
+  - '**/vite.config.*'
+  - '**/vitest.config.*'
+  - '**/vitest.setup.*'
+  - '**/vitest.workspace.*'
+  - backend/pyproject.toml
+  - backend/tests/conftest.py
+  - frontend/eslint.config.js
+  - frontend/playwright.config.ts
+  - frontend/playwright.screenshots.config.ts
+  - frontend/src/test/setup.ts
+  - frontend/tsconfig.app.json
+  - frontend/tsconfig.json
+  - frontend/tsconfig.node.json
+  - frontend/vite.config.ts
+  embedded_test_config_paths:
+  - '**/pyproject.toml'
+  - '**/package.json'
+  independent_test_command: (cd backend && if [ -d tests/qa ]; then .venv/bin/python -m pytest -q tests/qa;
+    else echo 'no backend QA tests'; fi) && (cd frontend && npx vitest run --passWithNoTests src/qa)
+  independent_security_test_command: cd backend && .venv/bin/python -m pytest -q tests/security
+  independent_test_result_format: auto
+verification:
+  commands:
+  - id: backend-ruff
+    kind: lint
+    command: cd backend && .venv/bin/python -m ruff check .
+    required: true
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: backend-ruff-format
+    kind: lint
+    command: cd backend && .venv/bin/python -m ruff format --check .
+    required: true
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: backend-pytest
+    kind: unit
+    command: cd backend && .venv/bin/python -m pytest -q
+    required: true
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: backend-security-subset
+    kind: regression
+    command: cd backend && .venv/bin/python -m pytest -q tests/test_cross_organization.py tests/test_unauthorized_access.py
+      tests/test_authorization.py tests/test_auth.py
+    required: false
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: frontend-lint
+    kind: lint
+    command: cd frontend && npm run lint
+    required: true
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: frontend-typecheck
+    kind: typecheck
+    command: cd frontend && npm run typecheck
+    required: true
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: frontend-test
+    kind: unit
+    command: cd frontend && npm run test
+    required: true
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: frontend-build
+    kind: build
+    command: cd frontend && npm run build
+    required: true
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: frontend-e2e
+    kind: acceptance
+    command: cd frontend && npx playwright test
+    required: false
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: verify-script
+    kind: other
+    command: bash scripts/verify.sh
+    required: false
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: backend-ruff-sast
+    kind: sast
+    command: cd backend && .venv/bin/python -m ruff check .
+    required: true
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: security-tests
+    kind: acceptance
+    command: cd backend && .venv/bin/python -m pytest -q tests/security
+    required: true
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  - id: e2e-api-authorization
+    kind: regression
+    command: cd frontend && npx playwright test e2e/api-authorization.spec.ts
+    required: false
+    network: false
+    result_format: exit_code
+    allow_baseline_failures: false
+  max_correction_rounds: 3
+  max_retries_per_finding: 2
+  human_approval_required: true
+  blocking_severities:
+  - critical
+  - high
+  block_on_suspected: false
+security:
+  always_review: false
+  triggers:
+    keywords:
+    - auth
+    - login
+    - password
+    - permission
+    - role
+    - token
+    - session
+    - payment
+    - billing
+    - credit card
+    - export
+    - personal data
+    - pii
+    - customer data
+    - encryption
+    - secret
+    - sso
+    - oauth
+    - tenant
+    - organization
+    paths:
+    - '**/auth/**'
+    - '**/*auth*'
+    - '**/permission*'
+    - '**/payment*/**'
+    - '**/billing/**'
+    - '**/export*'
+    - '**/security/**'
+    labels:
+    - security
+    - auth
+    - payments
+    - privacy
+limits:
+  run_deadline_minutes: 240
+  max_total_cost_usd: 40.0
+  max_agent_invocations: 60
+github:
+  publish_pull_requests: false
+  remote: origin
+  draft: true
+  labels: []
